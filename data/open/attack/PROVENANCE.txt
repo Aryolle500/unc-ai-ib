@@ -1,0 +1,5 @@
+MITRE ATT&CK Enterprise, версия 20.1, формат STIX 2.1.
+Источник: https://github.com/mitre-attack/attack-stix-data, файл enterprise-attack/enterprise-attack-20.1.json
+SHA-256: 539a843a7b53ed9749740b2123dddae3726b1a4831841c32aca740b011b910b5
+Условия использования: https://attack.mitre.org/resources/legal-and-branding/terms-of-use/
+Версия фиксируется: идентификаторы техник между версиями изменяются (разделы 5, 6).

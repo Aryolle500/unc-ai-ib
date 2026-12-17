@@ -1,0 +1,16 @@
+.env
+opencode.json
+runs/
+journal/*
+!journal/.gitkeep
+data/qdrant/
+data/restricted/*
+!data/restricted/.gitkeep
+__pycache__/
+work/*
+!work/.gitkeep
+evidence/
+# data/open/otrf/*.json — prepared public-source training data included in this archive
+
+.pytest_cache/
+*.pyc

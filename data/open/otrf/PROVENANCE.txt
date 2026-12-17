@@ -1,0 +1,33 @@
+OTRF Security-Datasets (Open Threat Research Forge), https://github.com/OTRF/Security-Datasets
+Лицензия: MIT. Снимок репозитория: коммит d9d40ef123d2c87d5d3df28c96bcab4f0faccc87 (20.09.2023).
+Архивы размещены без изменений; распаковка – sec05/prepare_data.py (раздел 5) и sec06/prepare_evidence.py (разделы 6, 8).
+
+Атомарные наборы (datasets/atomic/windows/...), раздел 5:
+  credential_access/host/psh_lsass_memory_dump_comsvcs.zip          T1003.001   положительный 5.2
+  defense_evasion/host/empire_launcher_sct_regsvr32.zip             T1218.010   положительный 5.2
+  persistence/host/empire_schtasks_creation_standard_user.zip       T1053.005   положительный 5.2
+  defense_evasion/host/empire_wmic_add_user_backdoor.zip            T1047, T1136.001 положительный 5.2
+  credential_access/host/cmd_lsass_memory_dumpert_syscalls.zip      T1003.001   фон 5.2; оповещения 5.3
+  credential_access/host/rdp_interactive_taskmanager_lsass_dump.zip T1003.001   фон 5.2; оповещения 5.3
+  lateral_movement/host/schtask_create.zip                          T1053.005   фон 5.2; оповещения 5.3
+
+Составные наборы (datasets/compound):
+  LSASS_campaign_01/ – раздел 6 (журналы узла JSON, pcapng, журналы Zeek)
+  LSASS_campaign_07/ – раздел 8, резервный инцидент практикума
+Файлы метаданных (datasets/compound/_metadata/LSASS_campaign_0N.yaml, ход атаки) – эталон, в каталоге
+преподавателя (solutions/sec06, solutions/sec08); слушателям не выдаются.
+
+SHA-256 архивов:
+a28dbf708685a80edfb0b3d2a00c9bf196dd394fc1d61a933878841f4872a7ed  cmd_lsass_memory_dumpert_syscalls.zip
+abeb5c52c75286386e5eb999d7423d738a624191f4a95fb62694b471a10b2dab  empire_launcher_sct_regsvr32.zip
+b073a18420c90394cd2b6ad7589c78d90eba32dc155ed04b12ac824a8fc591b4  empire_schtasks_creation_standard_user.zip
+4b18e693ed39cc75c429bc6f4b02400eda7dd01f336303e3edaf3cc3262bbac4  empire_wmic_add_user_backdoor.zip
+0af9e920220d746432f0972be83ad057629695540aecd68c15869d190786e1ae  psh_lsass_memory_dump_comsvcs.zip
+a7761e64c891162e949afebf367084a6dddd2f3dac7b91bce870fcf9f6206fba  rdp_interactive_taskmanager_lsass_dump.zip
+74394c64b660d5b229936d00ea8b3ceb900126cd9e261f58fa2be766579ec5de  schtask_create.zip
+79045fcc5a8689efed8db4911cadc11b554ef8b0bed1428ee490bb8c3f2578e6  LSASS_campaign_01/metasploit_logonpasswords_lsass_memory_dump.zip
+4855ec179b79b5b75950ed77459baed5dfe3a7ef202ba42d65e7a4188c1a6815  LSASS_campaign_01/metasploit_logonpasswords_lsass_memory_dump_pcapng.zip
+56bd2798ab32cf6525634c63e1ad1f568171c23e414ac9df8c8f3e86a2541ffe  LSASS_campaign_01/metasploit_logonpasswords_lsass_memory_dump_zeek_logs.zip
+5335635ef2bce0fb3f8704e17fb04a3be7400ac7c4bcd6ec7c14454632acaaaf  LSASS_campaign_07/metasploit_nanodump_lsass_memory_dump.zip
+64a8cfae9a360e06748d6c1b8d4346f2daf71dd3b4d47f39fc033aa8dbcb7ea7  LSASS_campaign_07/metasploit_nanodump_lsass_memory_dump_pcapng.zip
+32b265a9f4126424ab820a1325c0f29a5c95e947ade2595acecdd9e56b15892f  LSASS_campaign_07/metasploit_nanodump_lsass_memory_dump_zeek_logs.zip

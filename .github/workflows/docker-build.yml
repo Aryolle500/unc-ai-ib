@@ -1,0 +1,15 @@
+name: Docker build check
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp .env.example .env
+      - run: docker compose config --quiet
+      - run: docker compose build workspace
+      - run: docker compose run --rm --no-deps workspace python sec02/pz22/check_gold.py

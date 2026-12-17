@@ -1,0 +1,12 @@
+rules_windows_sysmon.json – набор правил SigmaHQ, преобразованный для SQLite с конвейером sysmon
+(формат Zircolite, 2 842 правила). Эталонный компонент этапа 1 практикума (раздел 8) и источник оповещений
+занятия 5.3.
+Источник: https://github.com/wagga40/Zircolite, каталог rules/, коммит ff8da3ca058c65ccf3c7d25f9aaa92c4e0388e0f (02.11.2026).
+Правила: https://github.com/SigmaHQ/sigma (Detection Rule License 1.1, см. LICENSE_sigmahq.txt);
+снимок SigmaHQ для сравнения правил (занятие 5.2): коммит 53b90df66c5b6d1b9be6ba9289c56fe49dd74a73 (07.11.2026).
+SHA-256: 38c19c2ce9154e749a84ebda59332a99e9465c30ee143d5854b3c675f7282ce0
+
+Выполнение без Zircolite: python common/evtsql.py -e <журнал.json> -r data/open/sigma/rules_windows_sysmon.json -o <выход.json>
+(common/evtsql.py воспроизводит загрузку журнала в SQLite и выполнение SQL так же, как Zircolite; при подготовке
+материалов результаты совпали с таблицами МУ: 12 правил на psh_lsass_memory_dump_comsvcs, 314 оповещений по 20
+правилам на LSASS_campaign_07).

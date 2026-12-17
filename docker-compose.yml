@@ -1,0 +1,61 @@
+# Учебный стенд: рабочее место слушателя, локальные модели, векторная СУБД, сервер Batfish (раздел 3).
+# Запуск: docker compose up -d --build ; затем: docker compose exec workspace bash
+# Модели для Ollama загружаются преподавателем заранее (см. README, «Подготовка стенда»).
+services:
+  workspace:
+    build: .
+    user: "1000:1000"
+    env_file: .env
+    working_dir: /work
+    volumes:
+      - ./:/work                 # репозиторий слушателя (чтение и запись)
+      - ./data/open:/data:ro     # исходные данные – только чтение
+      - ./evidence:/work/evidence:ro   # доказательства разделов 6–8 – только чтение
+    networks: [stand]
+    depends_on: [ollama, qdrant]
+    tty: true
+
+  ollama:
+    image: ollama/ollama   # зафиксируйте проверенную версию образа на стенде
+    volumes: [ollama:/root/.ollama]
+    networks: [stand, isolated]
+    # на стенде без GPU модель выполняется на CPU; рекомендуется не менее 8 ГБ ОЗУ на модель 3–4B
+
+  qdrant:
+    image: qdrant/qdrant   # зафиксируйте проверенную версию образа на стенде
+    volumes: [qdrant:/qdrant/storage]
+    networks: [stand]
+
+  batfish:
+    image: batfish/batfish   # зафиксируйте проверенную версию образа на стенде
+    profiles: [batfish]      # запуск: docker compose --profile batfish up -d batfish
+    networks: [stand]
+    # клиент pybatfish подключается к узлу batfish (порт 9996); рекомендуется не менее 4 ГБ ОЗУ
+
+  # Разделы 6–8: рабочее место в изолированном сегменте – без выхода в Интернет, только локальная модель.
+  # Запуск: docker compose --profile isolated up -d workspace-isolated ollama
+  workspace-isolated:
+    build: .
+    profiles: [isolated]
+    user: "1000:1000"
+    env_file: .env
+    working_dir: /work
+    volumes:
+      - ./:/work
+      - ./data/open:/data:ro
+      - ./evidence:/work/evidence:ro
+    networks: [isolated]
+    tty: true
+
+networks:
+  isolated:
+    internal: true             # без доступа к сети Интернет; ollama подключается к обеим сетям
+  stand:
+    # internal: true запрещает выход в Интернет из сети стенда.
+    # При использовании внешнего провайдера моделей включите internal: false и ограничьте исходящие
+    # соединения адресом провайдера средствами межсетевого экрана стенда.
+    internal: false
+
+volumes:
+  ollama: {}
+  qdrant: {}

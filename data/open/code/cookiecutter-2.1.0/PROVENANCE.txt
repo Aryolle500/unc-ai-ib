@@ -1,0 +1,9 @@
+cookiecutter 2.1.0 (реальный снимок пакета cookiecutter/, без изменений)
+Источник: https://github.com/cookiecutter/cookiecutter  тег 2.1.0
+Коммит: f601b710324fd9d0255e790121dba8f74cb6e423
+Известный дефект (исправлен в 2.1.1):
+  CVE-2022-24065 — инъекция аргументов командной строки через ветку/метку (--checkout)
+  в функции clone() файла cookiecutter/vcs.py: аргумент checkout передаётся без разделителя "--"
+  в subprocess.check_output([repo_type, 'checkout', checkout], ...).
+Коммит-исправление в 2.1.1: e26c465 "Sanitize Mercurial branch information before checkout."
+  (добавляет "--" перед checkout для repo_type == "hg")

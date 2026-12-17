@@ -1,0 +1,10 @@
+# Dockerfile copies only requirements.txt; runtime data are mounted by Compose.
+.git
+.env
+.env.*
+data/
+evidence/
+work/
+journal/
+runs/
+**/__pycache__/
