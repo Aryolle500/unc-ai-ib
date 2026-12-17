@@ -1,0 +1,99 @@
+name: Import verified training data and Docker check
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/import-verified-data.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: verified-training-data-import
+  cancel-in-progress: false
+jobs:
+  import-data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    outputs:
+      sha: ${{ steps.publish.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Fetch and verify archive fragments
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin refs/heads/stand-data-staging
+          test "$(git rev-parse FETCH_HEAD)" = c79c917ec83a99d8deae76b98612dbd3297ef006
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, subprocess, zipfile
+
+          root = pathlib.Path.cwd().resolve()
+          archive = pathlib.Path(os.environ["RUNNER_TEMP"]) / "verified-training-data.zip"
+          staging = "c79c917ec83a99d8deae76b98612dbd3297ef006"
+          with archive.open("wb") as stream:
+              for i in range(15):
+                  for j in range(1 if i == 14 else 3):
+                      subprocess.run(["git", "show", f"{staging}:.import-data/part-{i:02d}-{j}"],
+                                     stdout=stream, check=True)
+          with archive.open("rb") as stream:
+              assert hashlib.file_digest(stream, "sha256").hexdigest() == "870bb5a8d0c498bde12677930a55d7fc083e2dccb4bd034b21c43dfc05092dfa"
+          with zipfile.ZipFile(archive) as z:
+              records = json.loads(z.read("manifest.json"))
+              assert len(records) == 40
+              assert len({r["path"] for r in records}) == 40
+              for r in records:
+                  rel = pathlib.PurePosixPath(r["path"])
+                  assert not rel.is_absolute() and ".." not in rel.parts
+                  assert rel.parts[:2] == ("data", "open")
+                  assert r["source"] == "payload/" + r["sha256"]
+                  dest = root.joinpath(*rel.parts)
+                  assert dest.resolve().is_relative_to(root / "data" / "open")
+                  b = z.read(r["source"])
+                  assert len(b) == r["size"]
+                  assert hashlib.sha256(b).hexdigest() == r["sha256"]
+                  assert hashlib.sha1(b"blob " + str(len(b)).encode() + b"\x00" + b).hexdigest() == r["gitsha"]
+                  if dest.exists():
+                      assert dest.is_file() and dest.read_bytes() == b, f"Refusing to overwrite {rel}"
+                  else:
+                      dest.parent.mkdir(parents=True, exist_ok=True)
+                      dest.write_bytes(b)
+                  print(f"Verified: {rel} ({len(b)} bytes)")
+          print("All 40 original files verified and restored.")
+          PY
+      - name: Publish restored files
+        id: publish
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- data/open
+          if ! git diff --cached --quiet; then
+            git commit -m "Restore all original training datasets (40 verified files)"
+            git push origin HEAD:main
+          fi
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          git push origin --delete stand-data-staging || echo "Staging branch cleanup needs attention."
+  docker-check:
+    needs: import-data
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.import-data.outputs.sha }}
+          persist-credentials: false
+      - name: Validate Compose configuration
+        run: |
+          cp .env.example .env
+          docker compose config --quiet
+      - name: Build workspace Docker image
+        run: docker compose build workspace
+      - name: Check section 2 in container
+        run: docker compose run --rm --no-deps workspace python sec02/pz22/check_gold.py
