@@ -1,0 +1,61 @@
+name: Live RAG demo (Ollama + Docker)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/live-rag-demo.yml'
+permissions:
+  contents: read
+concurrency:
+  group: live-rag-demo
+  cancel-in-progress: false
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare two demonstration questions
+        shell: bash
+        run: |
+          cp .env.example .env
+          mkdir -p runs/live journal
+          chmod a+rwx runs/live journal
+          python3 - <<'PY'
+          import json, pathlib
+          records = [json.loads(x) for x in pathlib.Path("sec02/pz22/questions_npa.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()]
+          sample = [next(x for x in records if x["type"] == kind) for kind in ("requirement", "absent")]
+          pathlib.Path("runs/live/questions.jsonl").write_text("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in sample), encoding="utf-8")
+          PY
+      - name: Build workspace and start the local model service
+        run: |
+          docker compose build workspace
+          docker compose up -d --no-deps ollama
+          docker compose exec -T ollama ollama pull qwen2.5:3b
+      - name: Run real RAG inference in the container
+        run: |
+          docker compose run --rm --no-deps workspace python sec02/pz22/rag_npa.py --profile local --questions runs/live/questions.jsonl --runs 1 --out runs/live
+          python3 - <<'PY'
+          import json, pathlib
+          rows = [json.loads(x) for x in pathlib.Path("runs/live/answers_run1.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()]
+          assert len(rows) == 2, "Expected two actual model responses"
+          assert all(isinstance(x.get("parsed"), dict) and x["parsed"] and not x.get("raw", "").startswith("ERROR:") for x in rows), "Model call or response parsing failed"
+          print("Two actual model responses received; quality evaluated separately.")
+          PY
+      - name: Evaluate the real answers
+        run: |
+          docker compose run --rm --no-deps workspace python sec02/pz22/evaluate_npa.py runs/live --questions runs/live/questions.jsonl --report runs/live/report.md
+          cat runs/live/report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-rag-results
+          path: runs/live/
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Stop services
+        if: always()
+        run: docker compose down
